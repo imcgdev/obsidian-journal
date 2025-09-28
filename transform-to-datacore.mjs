@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 
-import { readFile, writeFile, readdir } from "fs/promises";
-import { join, extname, basename } from "path";
+import { readFile, writeFile, readdir } from 'fs/promises';
+import { join, extname, basename } from 'path';
 
 async function transformFile(filePath) {
   console.log(`Processing file: ${filePath}`);
 
   // Read the compiled JSX file
-  let code = await readFile(filePath, "utf-8");
+  let code = await readFile(filePath, 'utf-8');
   console.log(`Original code length: ${code.length}`);
 
   if (code.trim().length === 0) {
-    console.log("Warning: File is empty, skipping transformation");
+    console.log('Warning: File is empty, skipping transformation');
     return;
   }
 
@@ -19,43 +19,85 @@ async function transformFile(filePath) {
   code = code.replace(
     /import\s*\{\s*([^}]+)\s*\}\s*from\s*["']\.\/([^"']+)["'];?\s*/g,
     (_match, imports, filePath) => {
-      console.log("Transforming import:", imports, filePath);
-      const importNames = imports.split(",").map((imp) => imp.trim());
+      console.log('Transforming import:', imports, filePath);
+      const importNames = imports.split(',').map((imp) => imp.trim());
       const requireStatements = importNames
         .map((importName) => {
           // Extract the component name without any renaming
-          const componentName = importName.split(" as ")[0].trim();
-          const alias = importName.split(" as ")[1]?.trim() || componentName;
+          const componentName = importName.split(' as ')[0].trim();
+          const alias = importName.split(' as ')[1]?.trim() || componentName;
           return `const { ${alias} } = await dc.require(dc.headerLink("Utility/Scripts/Datacore/${filePath}.md", "${componentName}"));`;
         })
-        .join("\n  ");
+        .join('\n  ');
       return `  ${requireStatements}\n`;
-    }
+    },
   );
 
   // Remove other import statements (e.g., external libraries)
-  code = code.replace(/import\s+[^;]+;\s*/g, "");
+  code = code.replace(/import\s+[^;]+;\s*/g, '');
+
+  // First, handle variable renaming based on export aliases
+  const exportMatch = code.match(/export\s*\{\s*([^}]+)\s*\}/);
+  if (exportMatch) {
+    const exportContent = exportMatch[1];
+    const exports = exportContent.split(',').map((exp) => exp.trim());
+
+    exports.forEach((exp) => {
+      const parts = exp.split(' as ');
+      if (parts.length === 2) {
+        const originalName = parts[0].trim();
+        const newName = parts[1].trim();
+
+        console.log(`Renaming variable "${originalName}" to "${newName}"`);
+
+        // Rename the variable throughout the code (handles various declaration patterns)
+        // First handle comma-separated declarations like "}, v = "
+        const beforeComma = code;
+        code = code.replace(
+          new RegExp(`(,\\s*)${originalName}(\\s*=)`, 'g'),
+          `$1${newName}$2`,
+        );
+        if (code !== beforeComma) {
+          console.log(`Successfully replaced comma-separated declaration`);
+        }
+
+        // Then handle regular declarations like "const v = " or "var v = "
+        const beforeRegular = code;
+        code = code.replace(
+          new RegExp(`(^|[^\\w])${originalName}(\\s*=)`, 'g'),
+          `$1${newName}$2`,
+        );
+        if (code !== beforeRegular) {
+          console.log(`Successfully replaced regular declaration`);
+        }
+      }
+    });
+  }
 
   // Transform exports to returns
   code = code.replace(
     /export\s*\{\s*([^}]+)\s*\}/g,
     (_match, exportContent) => {
-      // Handle named exports like "$ as Tasks" or just "$"
-      const exports = exportContent.split(",").map((exp) => exp.trim());
-      const returnItems = exports.map((exp) => {
-        const parts = exp.split(" as ");
+      // Handle named exports like "v as Tasks" or just "Tasks"
+      const exports = exportContent.split(',').map((exp) => exp.trim());
+      const returnItems = [];
+
+      exports.forEach((exp) => {
+        const parts = exp.split(' as ');
         if (parts.length === 2) {
-          // Handle "$ as Tasks" -> just return the original identifier
-          return parts[0].trim();
+          // Variable was already renamed above, just return the new name
+          returnItems.push(parts[1].trim());
+        } else {
+          returnItems.push(exp.trim());
         }
-        return exp.trim();
       });
-      return `return {\n  ${returnItems.join(",\n  ")}\n}`;
-    }
+
+      return `return {\n  ${returnItems.join(',\n  ')}\n}`;
+    },
   );
 
   // Clean up whitespace
-  code = code.replace(/\n\s*\n\s*\n/g, "\n\n");
+  code = code.replace(/\n\s*\n\s*\n/g, '\n\n');
   code = code.trim();
 
   // Get the file name without extension for the markdown header
@@ -68,41 +110,41 @@ ${code}
 \`\`\``;
 
   // Write the markdown file
-  const outputPath = filePath.replace(/\.jsx$/, ".md");
-  await writeFile(outputPath, markdownContent, "utf-8");
+  const outputPath = filePath.replace(/\.js$/, '.md');
+  await writeFile(outputPath, markdownContent, 'utf-8');
 
   console.log(`Transformed ${filePath} -> ${outputPath}`);
   console.log(`Final code length: ${code.length}`);
-  console.log("---");
+  console.log('---');
 }
 
 async function main() {
-  const distDir = "./dist";
+  const distDir = './dist';
 
   try {
     // Read all files in the dist directory
     const files = await readdir(distDir);
 
-    // Filter for JSX files
-    const jsxFiles = files.filter((file) => file.endsWith(".jsx"));
+    // Filter for JS files
+    const jsFiles = files.filter((file) => file.endsWith('.js'));
 
-    if (jsxFiles.length === 0) {
-      console.log("No JSX files found in dist directory");
+    if (jsFiles.length === 0) {
+      console.log('No JS files found in dist directory');
       return;
     }
 
-    console.log(`Found ${jsxFiles.length} JSX files to transform:`);
-    jsxFiles.forEach((file) => console.log(`  - ${file}`));
-    console.log("");
+    console.log(`Found ${jsFiles.length} JS files to transform:`);
+    jsFiles.forEach((file) => console.log(`  - ${file}`));
+    console.log('');
 
     // Transform each file
-    for (const file of jsxFiles) {
+    for (const file of jsFiles) {
       await transformFile(join(distDir, file));
     }
 
-    console.log("✅ Transformation complete!");
+    console.log('✅ Transformation complete!');
   } catch (error) {
-    console.error("❌ Error:", error.message);
+    console.error('❌ Error:', error.message);
     process.exit(1);
   }
 }

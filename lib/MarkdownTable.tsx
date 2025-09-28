@@ -1,12 +1,12 @@
-import type { GroupElement, TableViewProps } from "@blacksmithgu/datacore";
-import { Component, MarkdownRenderer } from "obsidian";
+import type { GroupElement, TableViewProps } from '@blacksmithgu/datacore';
+import { Component, MarkdownRenderer } from 'obsidian';
 
 const MarkdownTable = <T,>(props: TableViewProps<T>) => {
-  const headerRow = `| ${props.columns.map((col) => col.title).join(" | ")} |`;
-  const separatorRow = `| ${props.columns.map(() => "---").join(" | ")} |`;
+  const headerRow = `| ${props.columns.map((col) => col.title).join(' | ')} |`;
+  const separatorRow = `| ${props.columns.map(() => '---').join(' | ')} |`;
 
   const isGrouping = (row: T | GroupElement<T>): row is GroupElement<T> => {
-    return typeof row === "object" && row !== null && "rows" in row;
+    return typeof row === 'object' && row !== null && 'rows' in row;
   };
 
   const dataRows = props.rows
@@ -16,11 +16,11 @@ const MarkdownTable = <T,>(props: TableViewProps<T>) => {
           return false;
         }
         const value = col.value(row);
-        return String(value).replace(/\|/g, "\\|"); // Escape pipe characters
+        return String(value).replace(/\|/g, '\\|'); // Escape pipe characters
       });
-      return `| ${cells.join(" | ")} |`;
+      return `| ${cells.join(' | ')} |`;
     })
-    .join("\n");
+    .join('\n');
 
   const component = new Component();
   const renderDiv = createDiv();
@@ -29,8 +29,8 @@ const MarkdownTable = <T,>(props: TableViewProps<T>) => {
     app,
     `${headerRow}\n${separatorRow}\n${dataRows}`,
     renderDiv,
-    "",
-    component
+    '',
+    component,
   );
 
   const html = renderDiv.innerHTML;

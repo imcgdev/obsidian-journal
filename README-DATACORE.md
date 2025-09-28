@@ -25,25 +25,25 @@ The build process transforms components to the DataCore format:
 **Simple components:**
 
 ```javascript
-return (Test = () => h("div", null, "Hello, DataCore!"));
+return (Test = () => h('div', null, 'Hello, DataCore!'));
 ```
 
 **Complex components:**
 
 ```javascript
 return (ComplexTest = () => {
-  const message = "Hello from DataCore!",
-    items = ["Item 1", "Item 2", "Item 3"];
+  const message = 'Hello from DataCore!',
+    items = ['Item 1', 'Item 2', 'Item 3'];
   return h(
-    "div",
+    'div',
     null,
-    h("h1", null, message),
+    h('h1', null, message),
     h(
-      "ul",
+      'ul',
       null,
-      items.map((item, index) => h("li", { key: index }, item))
+      items.map((item, index) => h('li', { key: index }, item)),
     ),
-    h("button", { onClick: () => alert("Clicked!") }, "Click me")
+    h('button', { onClick: () => alert('Clicked!') }, 'Click me'),
   );
 });
 ```

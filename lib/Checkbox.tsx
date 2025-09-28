@@ -1,4 +1,4 @@
-import type { MarkdownTaskItem } from "@blacksmithgu/datacore";
+import type { MarkdownTaskItem } from '@blacksmithgu/datacore';
 
 const Checkbox = (props: {
   task: MarkdownTaskItem;
