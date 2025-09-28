@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": false,
+    "outDir": "dist",
+    "allowImportingTsExtensions": false,
+    "noUnusedLocals": false,
+    "jsx": "preserve"
+  },
+  "include": ["lib"]
+}
