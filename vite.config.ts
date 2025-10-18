@@ -11,6 +11,7 @@ export default defineConfig({
       formats: ['es'],
     },
     rollupOptions: {
+      external: ['obsidian'],
       output: {
         entryFileNames: '[name].js',
       },

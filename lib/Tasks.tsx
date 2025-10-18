@@ -5,34 +5,13 @@ import type {
 } from '@blacksmithgu/datacore';
 import type { App, TFile } from 'obsidian';
 import { Checkbox } from './Checkbox';
+import { RANKS, rankToSymbol, toRankable, type RankableTask } from './rankable';
+import { Table } from './Table';
 
 declare global {
   const dc: DatacoreLocalApi;
   const app: App;
 }
-
-type RankableTask = MarkdownTaskItem & {
-  $unrankedText: string;
-  $rank?: number;
-};
-
-const toRankable = (t: MarkdownTaskItem): RankableTask => {
-  const rank = t.$cleantext.match(/\s#rank\((\d+)\)/);
-
-  const item = rank
-    ? {
-        ...t,
-        $rank: parseInt(rank[1], 10),
-        $unrankedText: t.$cleantext.replace(/\s#rank\(\d+\)/, '').trim(),
-      }
-    : {
-        ...t,
-        $unrankedText: t.$cleantext,
-        $rank: undefined,
-      };
-
-  return item as RankableTask;
-};
 
 const Tasks = () => {
   const allTasks = dc.useQuery(
@@ -52,9 +31,23 @@ const Tasks = () => {
 
   const rankables = allTasks.map((t) => toRankable(t));
 
-  rankables.sort(
-    (a, b) => a.$rank! - b.$rank! || getCreated(b) - getCreated(a),
+  const priority = rankables.filter((t) => t.isPriority);
+  const nonPriority = rankables.filter((t) => !t.isPriority);
+
+  const byRank = rankables.reduce<{ [rank: number]: RankableTask[] }>(
+    (acc, task) => {
+      const rank = task.$rank ?? -1;
+
+      if (!acc[rank]) {
+        acc[rank] = [];
+      }
+      acc[rank].push(task);
+      return acc;
+    },
+    {},
   );
+
+  console.log({ byRank });
 
   const updateTask = async (
     task: MarkdownTaskItem,
@@ -80,12 +73,12 @@ const Tasks = () => {
     });
 
   const handleRankChange = (task: RankableTask, direction: 'up' | 'down') => {
-    const currentRank = task.$rank ?? Number.MAX_SAFE_INTEGER;
+    const currentRank = task.$rank ?? 10;
     const newRank = direction === 'up' ? currentRank - 1 : currentRank + 1;
 
     updateTask(task, (content) => {
-      const rankTag = `#rank(${currentRank})`;
-      const newRankTag = `#rank(${newRank})`;
+      const rankTag = rankToSymbol(currentRank);
+      const newRankTag = rankToSymbol(newRank);
 
       if (content.includes(rankTag)) {
         return content.replace(rankTag, newRankTag);
@@ -99,41 +92,105 @@ const Tasks = () => {
     });
   };
 
-  return dc.Table({
-    columns: [
-      {
-        id: 'rank',
-        title: 'Rank',
-        width: '500px',
-        value: (t: RankableTask) => (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <button
-              style={{ cursor: 'pointer' }}
-              onClick={() => handleRankChange(t, 'up')}
-            >
-              🔼
-            </button>
-            <button
-              style={{ cursor: 'pointer' }}
-              onClick={() => handleRankChange(t, 'down')}
-            >
-              🔽
-            </button>
-            {t.$rank ?? '--'}
-          </div>
-        ),
-      },
-      {
-        id: 'completed',
-        title: ' ',
-        value: (task: RankableTask) => (
+  const toListItem = (t: RankableTask) => (
+    <div
+      style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div
+          style={{ cursor: 'pointer' }}
+          onClick={() => handleRankChange(t, 'up')}
+        >
+          🔼
+        </div>
+        <div
+          style={{ cursor: 'pointer' }}
+          onClick={() => handleRankChange(t, 'down')}
+        >
+          🔽
+        </div>
+      </div>
+      <div>
+        <input
+          type="checkbox"
+          checked={t.$completed}
+          onChange={(e) => onCheck(t, e.currentTarget.checked)}
+        />
+      </div>
+      <div style={{ flexGrow: 1 }}>{t.$unrankedText}</div>
+    </div>
+  );
+
+  const list = (rank: number) =>
+    dc.List({ rows: byRank[rank].map((t) => toListItem(t)), type: 'block' });
+
+  const columns = [
+    {
+      id: 'rank',
+      title: ' ',
+      width: '100px',
+      value: (t: RankableTask) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <button
+            style={{ cursor: 'pointer' }}
+            onClick={() => handleRankChange(t, 'up')}
+          >
+            🔼
+          </button>
+          <button
+            style={{ cursor: 'pointer' }}
+            onClick={() => handleRankChange(t, 'down')}
+          >
+            🔽
+          </button>
+          {/* <div>{t.$rank ?? '🔟'}</div> */}
+        </div>
+      ),
+    },
+    {
+      id: 'completed',
+      title: ' ',
+      value: (task: RankableTask) => (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            flexDirection: 'column',
+          }}
+        >
           <Checkbox task={task} onCheck={onCheck} />
-        ),
-      },
-      { id: 'text', title: 'Text', value: (t: RankableTask) => t.$text },
-    ],
-    rows: rankables,
-  });
+        </div>
+      ),
+    },
+    { id: 'text', title: ' ', value: (t: RankableTask) => t.$text },
+    {
+      id: 'file',
+      title: ' ',
+      value: (t: RankableTask) => dc.Link({ link: t.$file }),
+    },
+  ];
+
+  // const table = (rank: number) =>
+  //   dc.Table({
+  //     columns: columns,
+  //     rows: byRank[rank],
+  //   });
+
+  const table = (rank: number) => (
+    <Table columns={columns} rows={byRank[rank]} />
+  );
+
+  console.log({ byRank });
+
+  return Object.keys(byRank).map((rank) => (
+    <div>
+      {/* <h1>{rankToSymbol(Number(rank))}</h1> */}
+      <div style={{ width: '100%', background: 'red' }}>
+        {rankToSymbol(Number(rank))}
+      </div>
+      {table(Number(rank))}
+    </div>
+  ));
 };
 
 // Export for potential development/testing

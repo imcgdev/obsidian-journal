@@ -35,7 +35,6 @@ async function transformFile(filePath) {
 
   // Remove other import statements (e.g., external libraries)
   code = code.replace(/import\s+[^;]+;\s*/g, '');
-
   // First, handle variable renaming based on export aliases
   const exportMatch = code.match(/export\s*\{\s*([^}]+)\s*\}/);
   if (exportMatch) {
@@ -50,21 +49,23 @@ async function transformFile(filePath) {
 
         console.log(`Renaming variable "${originalName}" to "${newName}"`);
 
-        // Rename the variable throughout the code (handles various declaration patterns)
-        // First handle comma-separated declarations like "}, v = "
+        // Escape $ for regex if originalName is $
+        const escapedOriginalName = originalName === '$' ? '\\$' : originalName;
+
+        // Handle comma-separated declarations like "}, $ = "
         const beforeComma = code;
         code = code.replace(
-          new RegExp(`(,\\s*)${originalName}(\\s*=)`, 'g'),
+          new RegExp(`(,\\s*)${escapedOriginalName}(\\s*=)`, 'g'),
           `$1${newName}$2`,
         );
         if (code !== beforeComma) {
           console.log(`Successfully replaced comma-separated declaration`);
         }
 
-        // Then handle regular declarations like "const v = " or "var v = "
+        // Handle regular declarations like "const $ = " or "var $ = "
         const beforeRegular = code;
         code = code.replace(
-          new RegExp(`(^|[^\\w])${originalName}(\\s*=)`, 'g'),
+          new RegExp(`(^|[^\\w])${escapedOriginalName}(\\s*=)`, 'g'),
           `$1${newName}$2`,
         );
         if (code !== beforeRegular) {
