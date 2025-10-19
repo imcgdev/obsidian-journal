@@ -8,13 +8,28 @@ export default defineConfig({
   build: {
     lib: {
       entry: resolve(__dirname, 'lib/Tasks.tsx'),
-      formats: ['es'],
+      formats: ['cjs'],
     },
     rollupOptions: {
       external: ['obsidian'],
       output: {
         entryFileNames: '[name].js',
+        format: 'cjs',
       },
+      plugins: [
+        {
+          name: 'custom-output',
+          generateBundle(options, bundle) {
+            for (const fileName in bundle) {
+              if (bundle[fileName].type === 'chunk') {
+                const code = bundle[fileName].code;
+                bundle[fileName].code =
+                  `if (typeof exports === "undefined") exports={};${code.trim()}return exports;`;
+              }
+            }
+          },
+        },
+      ],
     },
   },
 });
