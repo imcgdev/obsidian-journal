@@ -7,6 +7,7 @@ import type { App, TFile } from 'obsidian';
 import { Checkbox } from './Checkbox';
 import { RANKS, rankToSymbol, toRankable, type RankableTask } from './rankable';
 import { Table } from './Table';
+import { useEffect } from 'preact/hooks';
 
 declare global {
   const dc: DatacoreLocalApi;
@@ -29,7 +30,15 @@ const Tasks = () => {
     return file ? file.$ctime : 0;
   };
 
-  const rankables = allTasks.map((t) => toRankable(t));
+  const rankables = allTasks
+    .map((t) => toRankable(t))
+    .sort((a, b) =>
+      a.$rank && b.$rank ? a.$rank - b.$rank : a.$rank ? -1 : 1,
+    );
+
+  useEffect(() => {
+    console.log('hello');
+  }, []);
 
   const priority = rankables.filter((t) => t.isPriority);
   const nonPriority = rankables.filter((t) => !t.isPriority);
@@ -126,6 +135,57 @@ const Tasks = () => {
 
   const columns = [
     {
+      id: 'r',
+      title: 'Rank',
+      width: '3rem',
+      value: (t: RankableTask) => (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: '100%',
+          }}
+        >
+          {t.$rank ? RANKS[t.$rank] : ''}
+        </div>
+      ),
+    },
+
+    {
+      id: 'completed',
+      title: ' ',
+      width: '3rem',
+      value: (task: RankableTask) => (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: '100%',
+          }}
+        >
+          <Checkbox task={task} onCheck={onCheck} />
+        </div>
+      ),
+    },
+    {
+      id: 'text',
+      title: 'Task',
+      width: '40rem',
+      value: (t: RankableTask) => (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            height: '100%',
+          }}
+        >
+          {t.$text}
+        </div>
+      ),
+    },
+    {
       id: 'rank',
       title: ' ',
       width: '100px',
@@ -148,22 +208,6 @@ const Tasks = () => {
       ),
     },
     {
-      id: 'completed',
-      title: ' ',
-      value: (task: RankableTask) => (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            flexDirection: 'column',
-          }}
-        >
-          <Checkbox task={task} onCheck={onCheck} />
-        </div>
-      ),
-    },
-    { id: 'text', title: ' ', value: (t: RankableTask) => t.$text },
-    {
       id: 'file',
       title: ' ',
       value: (t: RankableTask) => dc.Link({ link: t.$file }),
@@ -181,6 +225,12 @@ const Tasks = () => {
   );
 
   console.log({ byRank });
+
+  return (
+    <div style={{ overflow: 'scroll' }}>
+      <Table columns={columns} rows={rankables} />
+    </div>
+  );
 
   return Object.keys(byRank).map((rank) => (
     <div>

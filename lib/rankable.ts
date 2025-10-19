@@ -35,13 +35,12 @@ export const rankToSymbol = (rank?: number): string =>
 
 export const symbolToRank = (symbol: string): number => RANKS.indexOf(symbol);
 
-const getRank = (t: MarkdownTaskItem): number => {
+const getRank = (t: MarkdownTaskItem): number | undefined => {
   for (const symbol of RANKS) {
     if (t.$cleantext.includes(symbol)) {
       return symbolToRank(symbol);
     }
   }
-  return -1;
 };
 
 export const toRankable = (t: MarkdownTaskItem): RankableTask => {
