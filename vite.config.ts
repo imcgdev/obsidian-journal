@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [preact()],
   build: {
     lib: {
-      entry: resolve(__dirname, 'lib/Tasks.tsx'),
+      entry: resolve(__dirname, 'lib/TaskManager.tsx'),
       formats: ['cjs'],
     },
     rollupOptions: {

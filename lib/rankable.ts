@@ -1,12 +1,13 @@
-import type { MarkdownTaskItem } from '@blacksmithgu/datacore';
+import type { MarkdownTaskItem as DatacoreTaskItem } from '@blacksmithgu/datacore';
 
-export type RankableTask = MarkdownTaskItem & {
-  $unrankedText: string;
-  $rank?: number;
+export type TaskItem = DatacoreTaskItem & {
+  cleanText: string;
+  ctime: Date;
   isPriority: boolean;
+  rank?: number;
 };
 
-export const RANKS = [
+export const RANK_SYMBOLS = [
   '0️⃣',
   '1️⃣',
   '2️⃣',
@@ -22,7 +23,7 @@ export const RANKS = [
 
 export const RANK_MAP: { [rank: number]: string } = {
   '-1': 'Unranked',
-  ...RANKS.reduce<{
+  ...RANK_SYMBOLS.reduce<{
     [rank: number]: string;
   }>((acc, symbol, index) => {
     acc[index] = symbol;
@@ -33,25 +34,38 @@ export const RANK_MAP: { [rank: number]: string } = {
 export const rankToSymbol = (rank?: number): string =>
   RANK_MAP[rank ?? -1] ?? '';
 
-export const symbolToRank = (symbol: string): number => RANKS.indexOf(symbol);
+export const symbolToRank = (symbol: string): number =>
+  RANK_SYMBOLS.indexOf(symbol);
 
-const getRank = (t: MarkdownTaskItem): number | undefined => {
-  for (const symbol of RANKS) {
+const getRank = (t: DatacoreTaskItem): number | undefined => {
+  for (const symbol of RANK_SYMBOLS) {
     if (t.$cleantext.includes(symbol)) {
       return symbolToRank(symbol);
     }
   }
 };
 
-export const toRankable = (t: MarkdownTaskItem): RankableTask => {
-  const rank = getRank(t);
-
+export const getEnrichedTasks = (
+  t: DatacoreTaskItem,
+  getCtime: (t: DatacoreTaskItem) => Date,
+): TaskItem => {
   const isPriority = t.$cleantext.includes('🔼');
+
+  const rank = isPriority ? 1 : getRank(t);
+
+  const rankSymbol = rank !== undefined ? rankToSymbol(rank) : '';
+  let cleaned = t.$cleantext;
+
+  if (rankSymbol) cleaned = cleaned.split(rankSymbol).join('');
+  cleaned = cleaned.replace(/🔼/g, ''); // remove priority marker
+  cleaned = cleaned.replace(/#\S+/g, ''); // remove contiguous tags starting with #
+  const cleanText = cleaned.replace(/\s+/g, ' ').trim();
 
   return {
     ...t,
-    $rank: rank,
-    $unrankedText: t.$cleantext.replace(rankToSymbol(rank), '').trim(),
+    rank,
+    cleanText,
+    ctime: getCtime(t),
     isPriority,
-  } as RankableTask;
+  } as TaskItem;
 };

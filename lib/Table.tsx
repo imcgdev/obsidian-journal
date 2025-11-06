@@ -1,69 +1,78 @@
-export const Table = <T,>(props: {
-  columns: Array<{
-    id: string;
-    title: string;
-    value: (row: T) => React.ReactNode;
-    width?: string;
-  }>;
+export type ColumnProps<T> = {
+  id: string;
+  title: string;
+  value: (row: T) => React.ReactNode;
+  width: string;
+  center?: boolean;
+};
+
+interface TableItem {
+  $id: string;
+}
+
+export const Table = <T extends TableItem>(props: {
+  columns: Array<ColumnProps<T>>;
   rows: T[];
+  hovered: string | null;
+  onClick?: (clicked: T) => void;
+  onHoverChange?: (hovered: T | null) => void;
 }) => {
-  const { columns, rows } = props;
+  const { columns, rows, onClick, onHoverChange } = props;
+
+  const onMouseOver = (row: T) => onHoverChange?.(row);
+  const onMouseLeave = () => onHoverChange?.(null);
 
   return (
-    <div style={{ display: 'flex' }}>
-      {columns.map((col) => (
+    <>
+      <div style={STYLES.headerRow}>
+        {columns.map((col) => (
+          <div style={STYLES.headerCell(col)}>{col.title}</div>
+        ))}
+      </div>
+      {rows.map((row) => (
         <div
-          key={col.id}
-          style={{
-            // borderBottom: '1px solid #ddd',
-            textAlign: 'left',
-            padding: '8px',
-            width: col.width ?? '50px',
-          }}
+          onMouseOver={() => onMouseOver(row)}
+          onMouseLeave={onMouseLeave}
+          style={STYLES.row(row.$id === props.hovered ? 'gray' : '')}
+          onClick={() => onClick?.(row)}
         >
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ height: '3rem' }}>{col.title}</div>
-            {rows.map((r) => (
-              <div style={{ height: '3rem' }}>{col.value(r)}</div>
-            ))}
-          </div>
+          {columns.map((col) => (
+            <div style={STYLES.cell(col)}>{col.value(row)}</div>
+          ))}
         </div>
       ))}
-    </div>
+    </>
   );
+};
 
-  // return (
-  //   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-  //     <thead>
-  //       <tr>
-  //         {columns.map((col) => (
-  //           <th
-  //             key={col.id}
-  //             style={{
-  //               // borderBottom: '1px solid #ddd',
-  //               textAlign: 'left',
-  //               padding: '8px',
-  //             }}
-  //           >
-  //             {col.title}
-  //           </th>
-  //         ))}
-  //       </tr>
-  //     </thead>
-  //     <tbody>
-  //       {rows.map((row, rowIndex) => (
-  //         <tr key={rowIndex}>
-  //           {columns.map((col) => (
-  //             <td
-  //               key={col.id}
-  //               // style={{ padding: '8px', borderBottom: '1px solid #ddd' }}
-  //             >
-  //               {col.value(row)}
-  //             </td>
-  //           ))}
-  //         </tr>
-  //       ))}
-  //     </tbody>
-  //   </table>
-  // );
+const STYLES = {
+  headerRow: { display: 'flex' },
+  headerCell: <T,>(col: ColumnProps<T>) => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: col.center ? 'center' : undefined,
+    flexBasis: col.width ?? '5rem',
+    flexShrink: col.id === 'text' ? 1 : 0,
+    flexGrow: col.id === 'text' ? 1 : 0,
+    fontWeight: 'bold',
+    padding: '0.2rem',
+  }),
+  row: (background: string) => ({
+    cursor: 'pointer',
+    display: 'flex',
+    background,
+    borderBottom: '.1rem solid darkgray',
+  }),
+  cell: <T,>(col: ColumnProps<T>) => ({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    wordBreak: 'break-all',
+    justifyContent: col.center ? 'center' : undefined,
+    minHeight: '3rem',
+    flexBasis: col.width,
+    flexShrink: col.id === 'text' ? 1 : 0,
+    flexGrow: col.id === 'text' ? 1 : 0,
+    padding: '.5rem',
+  }),
 };

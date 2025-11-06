@@ -34,68 +34,68 @@ async function transformFile(filePath) {
   // );
 
   // Remove other import statements (e.g., external libraries)
-  // code = code.replace(/import\s+[^;]+;\s*/g, '');
-  // // First, handle variable renaming based on export aliases
-  // const exportMatch = code.match(/export\s*\{\s*([^}]+)\s*\}/);
-  // if (exportMatch) {
-  //   const exportContent = exportMatch[1];
-  //   const exports = exportContent.split(',').map((exp) => exp.trim());
+  code = code.replace(/import\s+[^;]+;\s*/g, '');
+  // First, handle variable renaming based on export aliases
+  const exportMatch = code.match(/export\s*\{\s*([^}]+)\s*\}/);
+  if (exportMatch) {
+    const exportContent = exportMatch[1];
+    const exports = exportContent.split(',').map((exp) => exp.trim());
 
-  //   exports.forEach((exp) => {
-  //     const parts = exp.split(' as ');
-  //     if (parts.length === 2) {
-  //       const originalName = parts[0].trim();
-  //       const newName = parts[1].trim();
+    exports.forEach((exp) => {
+      const parts = exp.split(' as ');
+      if (parts.length === 2) {
+        const originalName = parts[0].trim();
+        const newName = parts[1].trim();
 
-  //       console.log(`Renaming variable "${originalName}" to "${newName}"`);
+        console.log(`Renaming variable "${originalName}" to "${newName}"`);
 
-  //       // Escape $ for regex if originalName is $
-  //       const escapedOriginalName = originalName === '$' ? '\\$' : originalName;
+        // Escape $ for regex if originalName is $
+        const escapedOriginalName = originalName === '$' ? '\\$' : originalName;
 
-  //       // Handle comma-separated declarations like "}, $ = "
-  //       const beforeComma = code;
-  //       code = code.replace(
-  //         new RegExp(`(,\\s*)${escapedOriginalName}(\\s*=)`, 'g'),
-  //         `$1${newName}$2`,
-  //       );
-  //       if (code !== beforeComma) {
-  //         console.log(`Successfully replaced comma-separated declaration`);
-  //       }
+        // Handle comma-separated declarations like "}, $ = "
+        const beforeComma = code;
+        code = code.replace(
+          new RegExp(`(,\\s*)${escapedOriginalName}(\\s*=)`, 'g'),
+          `$1${newName}$2`,
+        );
+        if (code !== beforeComma) {
+          console.log(`Successfully replaced comma-separated declaration`);
+        }
 
-  //       // Handle regular declarations like "const $ = " or "var $ = "
-  //       const beforeRegular = code;
-  //       code = code.replace(
-  //         new RegExp(`(^|[^\\w])${escapedOriginalName}(\\s*=)`, 'g'),
-  //         `$1${newName}$2`,
-  //       );
-  //       if (code !== beforeRegular) {
-  //         console.log(`Successfully replaced regular declaration`);
-  //       }
-  //     }
-  //   });
-  // }
+        // Handle regular declarations like "const $ = " or "var $ = "
+        const beforeRegular = code;
+        code = code.replace(
+          new RegExp(`(^|[^\\w])${escapedOriginalName}(\\s*=)`, 'g'),
+          `$1${newName}$2`,
+        );
+        if (code !== beforeRegular) {
+          console.log(`Successfully replaced regular declaration`);
+        }
+      }
+    });
+  }
 
   // Transform exports to returns
-  // code = code.replace(
-  //   /export\s*\{\s*([^}]+)\s*\}/g,
-  //   (_match, exportContent) => {
-  //     // Handle named exports like "v as Tasks" or just "Tasks"
-  //     const exports = exportContent.split(',').map((exp) => exp.trim());
-  //     const returnItems = [];
+  code = code.replace(
+    /export\s*\{\s*([^}]+)\s*\}/g,
+    (_match, exportContent) => {
+      // Handle named exports like "v as Tasks" or just "Tasks"
+      const exports = exportContent.split(',').map((exp) => exp.trim());
+      const returnItems = [];
 
-  //     exports.forEach((exp) => {
-  //       const parts = exp.split(' as ');
-  //       if (parts.length === 2) {
-  //         // Variable was already renamed above, just return the new name
-  //         returnItems.push(parts[1].trim());
-  //       } else {
-  //         returnItems.push(exp.trim());
-  //       }
-  //     });
+      exports.forEach((exp) => {
+        const parts = exp.split(' as ');
+        if (parts.length === 2) {
+          // Variable was already renamed above, just return the new name
+          returnItems.push(parts[1].trim());
+        } else {
+          returnItems.push(exp.trim());
+        }
+      });
 
-  //     return `return {\n  ${returnItems.join(',\n  ')}\n}`;
-  //   },
-  // );
+      return `return {\n  ${returnItems.join(',\n  ')}\n}`;
+    },
+  );
 
   // Clean up whitespace
   code = code.replace(/\n\s*\n\s*\n/g, '\n\n');
