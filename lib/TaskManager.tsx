@@ -71,7 +71,6 @@ const TaskManagerHeader = (props: {
       alignItems: 'center',
       gap: '1rem',
       position: 'sticky',
-      top: '-32px',
       left: 0,
       right: 0,
       background: 'var(--background-secondary)',
