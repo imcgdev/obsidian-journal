@@ -6,6 +6,16 @@ declare global {
       [elemName: string]: any;
     }
   }
+
+  const dc: DatacoreLocalApi;
+  const app: App & {
+    internalPlugins: {
+      plugins: Record<
+        string,
+        { instance: { openGlobalSearch: (query: string) => void } }
+      >;
+    };
+  };
 }
 
 export {};

@@ -4,11 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc --p ./tsconfig.lib.json && vite build && node ./transform-to-datacore.mjs",
+    "build": "vite build && node ./transform-to-datacore.mjs",
+    "build:entries": "node ./build-entries.mjs && node ./transform-to-datacore.mjs",
     "clean": "rm -rf dist node_modules",
     "lint": "eslint . && prettier --check .",
     "fix": "eslint . --fix && prettier --write .",
-    "deploy": "npm run build && ./deploy.sh"
+    "deploy": "npm run build:entries && ./deploy.sh"
   },
   "dependencies": {
     "preact": "^10.27.2"

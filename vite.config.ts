@@ -7,7 +7,9 @@ export default defineConfig({
   plugins: [preact()],
   build: {
     lib: {
-      entry: resolve(__dirname, 'lib/TaskManager.tsx'),
+      entry: ['lib/task-manager/TaskManager.tsx'].map((path) =>
+        resolve(__dirname, path),
+      ),
       formats: ['cjs'],
     },
     rollupOptions: {
@@ -15,6 +17,7 @@ export default defineConfig({
       output: {
         entryFileNames: '[name].js',
         format: 'cjs',
+        // inlineDynamicImports: true,
       },
       plugins: [
         {
