@@ -1,4 +1,4 @@
-import { getEnrichedTasks } from '../common/rankable';
+import { getEnrichedTask } from '../common/rankable';
 
 import type {
   MarkdownTaskItem as DatacoreTaskItem,
@@ -67,7 +67,7 @@ const rankAndSortTasks = (tasks: DatacoreTaskItem[], pages: DatacorePage[]) => {
   };
 
   return tasks
-    .map((t) => getEnrichedTasks(t, getCtime))
+    .map((t) => getEnrichedTask(t, getCtime))
     .sort((a, b) => {
       if (a.rank !== undefined && b.rank !== undefined) {
         return a.rank - b.rank;

@@ -8,7 +8,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Define your entry points here
-const entryPoints = ['lib/task-manager/TaskManager.tsx'];
+const entryPoints = [
+  'lib/task-manager/TaskManager.tsx',
+  'lib/daily-habits/DailyHabits.tsx',
+];
 
 // Custom plugin to wrap exports
 const customOutputPlugin = {
@@ -38,6 +41,9 @@ async function buildAll() {
       await build({
         configFile: false,
         plugins: [preact()],
+        esbuild: {
+          minifyIdentifiers: false,
+        },
         build: {
           lib: {
             entry: entryPath,
@@ -49,6 +55,7 @@ async function buildAll() {
             output: {
               entryFileNames: '[name].js',
               format: 'cjs',
+              inlineDynamicImports: true,
             },
             plugins: [customOutputPlugin],
           },

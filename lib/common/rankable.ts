@@ -45,9 +45,9 @@ const getRank = (t: DatacoreTaskItem): number | undefined => {
   }
 };
 
-export const getEnrichedTasks = (
+export const getEnrichedTask = (
   t: DatacoreTaskItem,
-  getCtime: (t: DatacoreTaskItem) => Date,
+  getCtime?: (t: DatacoreTaskItem) => Date,
 ): TaskItem => {
   const isPriority = t.$cleantext.includes('🔼');
 
@@ -63,9 +63,10 @@ export const getEnrichedTasks = (
 
   return {
     ...t,
+    $completed: t.$completed,
     rank,
     cleanText,
-    ctime: getCtime(t),
+    ctime: getCtime?.(t),
     isPriority,
   } as TaskItem;
 };

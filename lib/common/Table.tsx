@@ -4,6 +4,8 @@ export type ColumnProps<T> = {
   value: (row: T) => React.ReactNode;
   width: string;
   center?: boolean;
+  headerStyle?: React.CSSProperties;
+  headerTextStyle?: React.CSSProperties;
 };
 
 interface TableItem {
@@ -22,22 +24,37 @@ export const Table = <T extends TableItem>(props: {
   const onMouseOver = (row: T) => onHoverChange?.(row);
   const onMouseLeave = () => onHoverChange?.(null);
 
+  const gridTemplateColumns = columns
+    .map((col) => (col.id === 'text' ? '1fr' : col.width))
+    .join(' ');
+
   return (
     <>
-      <div style={STYLES.headerRow}>
+      <div style={STYLES.headerRow(gridTemplateColumns)}>
         {columns.map((col) => (
-          <div style={STYLES.headerCell(col)}>{col.title}</div>
+          <div
+            key={col.id}
+            style={{ ...STYLES.headerCell(col), ...col.headerStyle }}
+          >
+            <span style={col.headerTextStyle}>{col.title}</span>
+          </div>
         ))}
       </div>
       {rows.map((row) => (
         <div
+          key={row.$id}
           onMouseOver={() => onMouseOver(row)}
           onMouseLeave={onMouseLeave}
-          style={STYLES.row(row.$id === props.hovered ? 'gray' : '')}
+          style={STYLES.row(
+            gridTemplateColumns,
+            row.$id === props.hovered ? 'gray' : '',
+          )}
           onClick={() => onClick?.(row)}
         >
           {columns.map((col) => (
-            <div style={STYLES.cell(col)}>{col.value(row)}</div>
+            <div key={col.id} style={STYLES.cell(col)}>
+              {col.value(row)}
+            </div>
           ))}
         </div>
       ))}
@@ -46,33 +63,34 @@ export const Table = <T extends TableItem>(props: {
 };
 
 const STYLES = {
-  headerRow: { display: 'flex' },
-  headerCell: <T,>(col: ColumnProps<T>) => ({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: col.center ? 'center' : undefined,
-    flexBasis: col.width ?? '5rem',
-    flexShrink: col.id === 'text' ? 1 : 0,
-    flexGrow: col.id === 'text' ? 1 : 0,
-    fontWeight: 'bold',
-    padding: '0.2rem',
+  headerRow: (gridTemplateColumns: string) => ({
+    display: 'grid' as const,
+    gridTemplateColumns,
   }),
-  row: (background: string) => ({
-    cursor: 'pointer',
-    display: 'flex',
-    background,
+  headerCell: <T,>(col: ColumnProps<T>) => ({
+    display: 'flex' as const,
+    alignItems: 'center' as const,
+    justifyContent: col.center ? ('center' as const) : undefined,
+    fontWeight: 'bold' as const,
+    padding: '0.2rem',
     borderBottom: '.1rem solid darkgray',
+    minWidth: 0, // Allow grid items to shrink below content size
+  }),
+  row: (gridTemplateColumns: string, background: string) => ({
+    cursor: 'pointer' as const,
+    display: 'grid' as const,
+    gridTemplateColumns,
+    background,
   }),
   cell: <T,>(col: ColumnProps<T>) => ({
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    wordBreak: 'break-all',
-    justifyContent: col.center ? 'center' : undefined,
+    display: 'flex' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
+    wordBreak: 'break-all' as const,
+    justifyContent: col.center ? ('center' as const) : undefined,
     minHeight: '3rem',
-    flexBasis: col.width,
-    flexShrink: col.id === 'text' ? 1 : 0,
-    flexGrow: col.id === 'text' ? 1 : 0,
     padding: '.5rem',
+    borderBottom: '.1rem solid darkgray',
+    minWidth: 0, // Allow grid items to shrink below content size
   }),
 };
