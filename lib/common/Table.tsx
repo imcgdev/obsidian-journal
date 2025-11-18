@@ -6,6 +6,7 @@ export type ColumnProps<T> = {
   center?: boolean;
   headerStyle?: React.CSSProperties;
   headerTextStyle?: React.CSSProperties;
+  cellStyle?: React.CSSProperties;
 };
 
 interface TableItem {
@@ -52,7 +53,7 @@ export const Table = <T extends TableItem>(props: {
           onClick={() => onClick?.(row)}
         >
           {columns.map((col) => (
-            <div key={col.id} style={STYLES.cell(col)}>
+            <div key={col.id} style={{ ...STYLES.cell(col), ...col.cellStyle }}>
               {col.value(row)}
             </div>
           ))}

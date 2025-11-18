@@ -90,6 +90,13 @@ export const DailyHabits = () => {
       value: (row: DailyHabitRow) => row[habit],
       width: '4rem',
       center: true,
+      cellStyle: {
+        backgroundImage:
+          'linear-gradient(to bottom, transparent 0.5rem, #666 0.5rem, #666 calc(100% - 0.5rem), transparent calc(100% - 0.5rem))',
+        backgroundSize: '.05rem 100%',
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: 'left center',
+      } as const,
       headerStyle: {
         writingMode: 'vertical-rl',
         textOrientation: 'mixed',
