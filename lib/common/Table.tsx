@@ -89,8 +89,8 @@ const STYLES = {
     alignItems: 'center' as const,
     wordBreak: 'break-all' as const,
     justifyContent: col.center ? ('center' as const) : undefined,
-    minHeight: '3rem',
-    padding: '.5rem',
+    minHeight: '1rem',
+    padding: '.3rem',
     borderBottom: '.1rem solid darkgray',
     minWidth: 0, // Allow grid items to shrink below content size
   }),
