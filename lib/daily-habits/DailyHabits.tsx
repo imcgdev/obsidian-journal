@@ -1,15 +1,15 @@
 import { Table, type ColumnProps } from '../common/Table';
 import { useDailyHabitTasks } from './useDailyHabits';
 
+interface DailyHabitTask {
+  habit: string;
+  date: string;
+  completed?: boolean;
+}
+
 export const DailyHabits = () => {
   const tasks = useDailyHabitTasks('');
-
-  interface DailyHabitTask {
-    habit: string;
-    date: string;
-    completed?: boolean;
-  }
-
+  
   dc.useEffect(() => {
     document.body.style.setProperty('--file-line-width', '100rem');
     return () => {
@@ -17,12 +17,20 @@ export const DailyHabits = () => {
     };
   }, []);
 
+
   const dailyHabitTasks = tasks.map((t) => {
+    const plankTimeMatch = t.cleanText.startsWith('Plank')
+      ? /(\d:\d{2})/.exec(t.cleanText)
+      : undefined;
+      
     return {
-      habit: t.cleanText,
+      habit: plankTimeMatch
+        ? t.cleanText.replace(`(${plankTimeMatch[0]})`, '').trim()
+        : t.cleanText,
+      completedValue: plankTimeMatch ? plankTimeMatch[0] : undefined,
       date: t.$file.split('/').pop()?.slice(0, -3) || '',
       completed: t.$completed,
-    } as DailyHabitTask;
+    };
   });
 
   const habitTitles = Array.from(
@@ -66,8 +74,7 @@ export const DailyHabits = () => {
 
     dailyHabitTasks.forEach((task) => {
       if (task.date === date && !row[task.habit]) {
-        row[task.habit] =
-          task.date === date ? (task.completed ? '✅' : '❌') : '';
+        row[task.habit] = task.completed ? task.completedValue || '✅' : '❌';
       }
     });
 
