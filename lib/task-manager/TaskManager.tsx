@@ -18,6 +18,22 @@ type TaskManagerProps = {
   tasks?: TaskItem[];
 };
 
+const applyPendingChanges = async (
+  changes: Map<string, Array<(content: string) => string>>,
+) => {
+  for (const [file, transforms] of changes.entries()) {
+    const tFile = app.vault.getFileByPath(file);
+    if (tFile) {
+      const content = await app.vault.read(tFile);
+      let newContent = content;
+      for (const transform of transforms) {
+        newContent = transform(newContent);
+      }
+      await app.vault.modify(tFile, newContent);
+    }
+  }
+};
+
 const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
   const [searchValue, setSearchValue] = dc.useState('');
   const [editEnabled, setEditEnabled] = dc.useState(false);
@@ -35,18 +51,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
     return () => {
       const changes = pendingChangesRef.current;
       if (changes.size > 0) {
-        for (const [file, transforms] of changes.entries()) {
-          const tFile = app.vault.getFileByPath(file);
-          if (tFile) {
-            app.vault.read(tFile).then((content) => {
-              let newContent = content;
-              for (const transform of transforms) {
-                newContent = transform(newContent);
-              }
-              app.vault.modify(tFile, newContent);
-            });
-          }
-        }
+        applyPendingChanges(changes);
       }
     };
   }, []);
@@ -123,17 +128,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
   };
 
   const commitChanges = async () => {
-    for (const [file, transforms] of pendingChanges.entries()) {
-      const tFile = app.vault.getFileByPath(file);
-      if (tFile) {
-        const content = await app.vault.read(tFile);
-        let newContent = content;
-        for (const transform of transforms) {
-          newContent = transform(newContent);
-        }
-        await app.vault.modify(tFile, newContent);
-      }
-    }
+    await applyPendingChanges(pendingChanges);
     setPendingChanges(new Map());
     setTaskOverrides(new Map());
     setEditEnabled(false);
