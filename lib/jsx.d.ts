@@ -1,3 +1,6 @@
+import type { App } from 'obsidian';
+import type { DatacoreLocalApi } from '@blacksmithgu/datacore';
+
 // JSX types for DataCore components (Preact-compatible)
 declare global {
   namespace JSX {

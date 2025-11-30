@@ -41,7 +41,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
     Map<string, Array<(content: string) => string>>
   >(new Map());
   const [taskOverrides, setTaskOverrides] = dc.useState<
-    Map<string, { rank?: number; completed?: boolean }>
+    Map<string, { rank?: number; $completed?: boolean }>
   >(new Map());
 
   const pendingChangesRef = dc.useRef(pendingChanges);
@@ -61,11 +61,11 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
 
   const tasks = dc.useMemo(() => {
     return sourceTasks
-      .map((t) => {
+      .map((t): TaskItem => {
         const id = `${t.$file}:${t.$position.start}`;
         const override = taskOverrides.get(id);
         if (override) {
-          return { ...t, ...override };
+          return { ...t, ...override } as TaskItem;
         }
         return t;
       })
@@ -111,7 +111,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
       setTaskOverrides((prev) => {
         const next = new Map(prev);
         const current = next.get(id) || {};
-        next.set(id, { ...current, completed });
+        next.set(id, { ...current, $completed: completed });
         return next;
       });
 
