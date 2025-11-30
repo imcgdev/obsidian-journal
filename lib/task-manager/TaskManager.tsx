@@ -28,6 +28,29 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
     Map<string, { rank?: number; completed?: boolean }>
   >(new Map());
 
+  const pendingChangesRef = dc.useRef(pendingChanges);
+  pendingChangesRef.current = pendingChanges;
+
+  dc.useEffect(() => {
+    return () => {
+      const changes = pendingChangesRef.current;
+      if (changes.size > 0) {
+        for (const [file, transforms] of changes.entries()) {
+          const tFile = app.vault.getFileByPath(file);
+          if (tFile) {
+            app.vault.read(tFile).then((content) => {
+              let newContent = content;
+              for (const transform of transforms) {
+                newContent = transform(newContent);
+              }
+              app.vault.modify(tFile, newContent);
+            });
+          }
+        }
+      }
+    };
+  }, []);
+
   const hookTasks = useTasks(searchValue);
   const sourceTasks = (propTasks ?? hookTasks).slice(0, limit);
 
