@@ -9,14 +9,23 @@ export type ColumnsGenerator = (args: {
 export const TasksTable: FC<{
   tasks: TaskItem[];
   columns: ColumnsGenerator;
-}> = ({ tasks, columns }) => {
+  disableNavigation?: boolean;
+}> = ({ tasks, columns, disableNavigation }) => {
   const [hovered, setHovered] = dc.useState<string | null>(null);
 
-  const tableColumns = columns({ setHovered });
+  const tableColumns = columns({
+    setHovered: (tag) => {
+      if (!disableNavigation) setHovered(tag);
+    },
+  });
 
-  const onHoverChange = (t: TaskItem | null) => setHovered(t?.$id ?? null);
+  const onHoverChange = (t: TaskItem | null) => {
+    if (disableNavigation) return;
+    setHovered(t?.$id ?? null);
+  };
 
   const onClick = (task: TaskItem) => {
+    if (disableNavigation) return;
     app.workspace.openLinkText(task.$file, task.$file, undefined, {
       eState: {
         line: task.$position.start,
@@ -28,9 +37,10 @@ export const TasksTable: FC<{
     <Table
       columns={tableColumns}
       rows={tasks}
-      hovered={hovered}
+      hovered={disableNavigation ? null : hovered}
       onHoverChange={onHoverChange}
       onClick={onClick}
+      disableRowClick={disableNavigation}
     />
   );
 };

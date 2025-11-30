@@ -140,6 +140,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
         />
       }
       columns={columns}
+      disableNavigation={editEnabled}
     />
   );
 };

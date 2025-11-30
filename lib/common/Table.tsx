@@ -19,8 +19,9 @@ export const Table = <T extends TableItem>(props: {
   hovered: string | null;
   onClick?: (clicked: T) => void;
   onHoverChange?: (hovered: T | null) => void;
+  disableRowClick?: boolean;
 }) => {
-  const { columns, rows, onClick, onHoverChange } = props;
+  const { columns, rows, onClick, onHoverChange, disableRowClick } = props;
 
   const onMouseOver = (row: T) => onHoverChange?.(row);
   const onMouseLeave = () => onHoverChange?.(null);
@@ -49,6 +50,7 @@ export const Table = <T extends TableItem>(props: {
           style={STYLES.row(
             gridTemplateColumns,
             row.$id === props.hovered ? 'gray' : '',
+            disableRowClick,
           )}
           onClick={() => onClick?.(row)}
         >
@@ -77,8 +79,12 @@ const STYLES = {
     borderBottom: '.1rem solid darkgray',
     minWidth: 0, // Allow grid items to shrink below content size
   }),
-  row: (gridTemplateColumns: string, background: string) => ({
-    cursor: 'pointer' as const,
+  row: (
+    gridTemplateColumns: string,
+    background: string,
+    disableRowClick?: boolean,
+  ) => ({
+    cursor: disableRowClick ? ('default' as const) : ('pointer' as const),
     display: 'grid' as const,
     gridTemplateColumns,
     background,
