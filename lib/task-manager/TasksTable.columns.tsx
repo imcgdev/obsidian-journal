@@ -17,13 +17,15 @@ export const RANK_COLUMN: ColumnProps<TaskItem> = {
   center: true,
 };
 
-export const COMPLETED_COLUMN: ColumnProps<TaskItem> = {
+export const COMPLETED_COLUMN = (
+  onCheck: (task: TaskItem, completed: boolean) => void,
+): ColumnProps<TaskItem> => ({
   id: 'completed',
   title: '✅',
   width: '3rem',
   value: (task: TaskItem) => <Checkbox task={task} onCheck={onCheck} />,
   center: true,
-};
+});
 
 export const TEXT_COLUMN: (props: {
   setHovered: (tag: string | null) => void;
@@ -42,7 +44,10 @@ export const TEXT_COLUMN: (props: {
   ),
 });
 
-const handleRankChange = (task: TaskItem, direction: 'up' | 'down') => {
+export const getRankChangeDetails = (
+  task: TaskItem,
+  direction: 'up' | 'down',
+) => {
   const currentRank = task.rank;
   const newRank =
     currentRank !== undefined
@@ -53,7 +58,7 @@ const handleRankChange = (task: TaskItem, direction: 'up' | 'down') => {
         ? 1
         : 10;
 
-  updateTask(task, (content) => {
+  const transform = (content: string) => {
     const rankTag = rankToSymbol(currentRank);
     const newRankTag = rankToSymbol(newRank);
 
@@ -66,10 +71,14 @@ const handleRankChange = (task: TaskItem, direction: 'up' | 'down') => {
         `- [ ] ${task.$text} ${newRankTag}`,
       );
     }
-  });
+  };
+
+  return { newRank, transform };
 };
 
-export const RERANK_COLUMN = {
+export const RERANK_COLUMN = (
+  onRankChange: (task: TaskItem, direction: 'up' | 'down') => void,
+) => ({
   id: 're-rank',
   title: '',
   width: '10rem',
@@ -79,7 +88,7 @@ export const RERANK_COLUMN = {
         style={{ cursor: 'pointer' }}
         onClick={(e) => {
           e.stopPropagation();
-          handleRankChange(t, 'up');
+          onRankChange(t, 'up');
         }}
       >
         🔼
@@ -88,7 +97,7 @@ export const RERANK_COLUMN = {
         style={{ cursor: 'pointer' }}
         onClick={(e) => {
           e.stopPropagation();
-          handleRankChange(t, 'down');
+          onRankChange(t, 'down');
         }}
       >
         🔽
@@ -96,9 +105,9 @@ export const RERANK_COLUMN = {
     </div>
   ),
   center: true,
-};
+});
 
-const updateTask = async (
+export const updateTask = async (
   task: DatacoreTaskItem,
   transform: (text: string) => string,
 ) => {
@@ -112,11 +121,11 @@ const updateTask = async (
   await app.vault.modify(tFile, newContent);
 };
 
-const onCheck = async (task: DatacoreTaskItem, completed: boolean) =>
-  updateTask(task, (content) => {
+export const getCheckTransform =
+  (task: DatacoreTaskItem, completed: boolean) => (content: string) => {
     const checkbox = completed ? '[x]' : '[ ]';
     return content.replace(
       new RegExp(`^- \\[[ xX]\\] ${task.$text}`, 'm'),
       `- ${checkbox} ${task.$text}`,
     );
-  });
+  };

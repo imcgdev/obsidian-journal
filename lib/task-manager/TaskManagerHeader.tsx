@@ -6,6 +6,7 @@ export const TaskManagerHeader = (props: {
   edit: {
     enabled: boolean;
     setEnabled: Dispatch<StateUpdater<boolean>>;
+    onCommit?: () => void;
   };
   search: {
     value: string;
@@ -154,7 +155,13 @@ export const TaskManagerHeader = (props: {
       </div>
 
       <button
-        onClick={() => props.edit.setEnabled((prev) => !prev)}
+        onClick={() => {
+          if (props.edit.enabled && props.edit.onCommit) {
+            props.edit.onCommit();
+          } else {
+            props.edit.setEnabled((prev) => !prev);
+          }
+        }}
         style={{
           cursor: 'pointer',
           background: props.edit.enabled ? 'green' : undefined,
@@ -163,7 +170,7 @@ export const TaskManagerHeader = (props: {
           fontWeight: 'bold',
         }}
       >
-        Edit
+        {props.edit.enabled ? 'Commit' : 'Edit'}
       </button>
       {props.tasksPageLink && (
         <button

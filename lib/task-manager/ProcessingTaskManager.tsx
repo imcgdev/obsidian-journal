@@ -1,10 +1,21 @@
 import { TaskManagerDisplay } from './TaskManagerDisplay';
 import { useProcessingTasks } from './useTasks';
-import { COMPLETED_COLUMN, TEXT_COLUMN } from './TasksTable.columns';
+import {
+  COMPLETED_COLUMN,
+  TEXT_COLUMN,
+  updateTask,
+  getCheckTransform,
+} from './TasksTable.columns';
 import type { ColumnsGenerator } from './TasksTable';
+import type { TaskItem } from '../common/rankable';
+
+const onCheck = (task: TaskItem, completed: boolean) => {
+  const transform = getCheckTransform(task, completed);
+  updateTask(task, transform);
+};
 
 const columns: ColumnsGenerator = ({ setHovered }) => [
-  COMPLETED_COLUMN,
+  COMPLETED_COLUMN(onCheck),
   TEXT_COLUMN({ setHovered }),
 ];
 
