@@ -1,5 +1,5 @@
-import { TaskManagerBase } from './TaskManagerBase';
+import { TaskManager } from './TaskManager';
 
-const TaskManagerMini = () => <TaskManagerBase limit={5} />;
+const TaskManagerMini = () => <TaskManager limit={5} />;
 
 export { TaskManagerMini };

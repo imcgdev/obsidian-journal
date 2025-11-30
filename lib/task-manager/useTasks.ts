@@ -6,14 +6,8 @@ import type {
   Indexable,
 } from '@blacksmithgu/datacore';
 
-export const useTasks = (textFilter: string) => {
-  const pages = dc.useQuery('@page and parentOf("@task")') as DatacorePage[];
-
+export const useNextProjectTasks = () => {
   const IS_UTILITY_PAGE = `(@page and $path.contains("Utility"))`;
-
-  const datacoreTasks = dc.useQuery(
-    `@task and !$completed and !childOf((@section and ($name = "🌱 Daily Habits" or $name = "📥 Processing")) or (@page and #project) or ${IS_UTILITY_PAGE})`,
-  );
 
   const projectTasks = dc.useQuery(
     `@task and !$completed and childOf(@page and #project) and !childof(${IS_UTILITY_PAGE})`,
@@ -45,17 +39,42 @@ export const useTasks = (textFilter: string) => {
     return acc;
   }, {});
 
-  const nextProjectTasks = Object.values(nextTaskPerSection);
+  return Object.values(nextTaskPerSection);
+};
 
-  const tasks = (
-    [...datacoreTasks, ...nextProjectTasks] as DatacoreTaskItem[]
-  ).filter((t) =>
+export const useTaskProcessor = (
+  tasks: DatacoreTaskItem[],
+  textFilter?: string,
+) => {
+  const pages = dc.useQuery('@page and parentOf("@task")') as DatacorePage[];
+
+  const filteredTasks = tasks.filter((t) =>
     textFilter
       ? t.$text?.toLowerCase().includes(textFilter.toLowerCase())
       : true,
   );
 
-  return rankAndSortTasks(tasks, pages);
+  return rankAndSortTasks(filteredTasks, pages);
+};
+
+const IS_UTILITY_PAGE = `(@page and $path.contains("Utility"))`;
+
+export const useProcessingTasks = () => {
+  const tasks = dc.useQuery(
+    `@task and !$completed and childOf(@section and $name = "📥 Processing") and !childOf${IS_UTILITY_PAGE}`,
+  ) as DatacoreTaskItem[];
+
+  return useTaskProcessor(tasks);
+};
+
+export const useTasks = (textFilter: string) => {
+  const datacoreTasks = dc.useQuery(
+    `@task and !$completed and !childOf((@section and ($name = "🌱 Daily Habits" or $name = "📥 Processing")) or (@page and #project) or ${IS_UTILITY_PAGE})`,
+  ) as DatacoreTaskItem[];
+
+  const projectTasks = useNextProjectTasks();
+
+  return useTaskProcessor([...datacoreTasks, ...projectTasks], textFilter);
 };
 
 const rankAndSortTasks = (tasks: DatacoreTaskItem[], pages: DatacorePage[]) => {

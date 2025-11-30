@@ -1,24 +1,18 @@
 import { type TaskItem } from '../common/rankable';
 import { Table, type ColumnProps } from '../common/Table';
 import { type FC } from 'preact/compat';
-import {
-  RANK_COLUMN,
-  RERANK_COLUMN,
-  COMPLETED_COLUMN,
-  TEXT_COLUMN,
-} from './TasksTable.columns';
+
+export type ColumnsGenerator = (args: {
+  setHovered: (tag: string | null) => void;
+}) => ColumnProps<TaskItem>[];
 
 export const TasksTable: FC<{
   tasks: TaskItem[];
-  edit: boolean;
-}> = ({ tasks, edit }) => {
+  columns: ColumnsGenerator;
+}> = ({ tasks, columns }) => {
   const [hovered, setHovered] = dc.useState<string | null>(null);
 
-  const columns: ColumnProps<TaskItem>[] = [
-    RANK_COLUMN,
-    edit ? RERANK_COLUMN : COMPLETED_COLUMN,
-    TEXT_COLUMN({ setHovered }),
-  ];
+  const tableColumns = columns({ setHovered });
 
   const onHoverChange = (t: TaskItem | null) => setHovered(t?.$id ?? null);
 
@@ -32,7 +26,7 @@ export const TasksTable: FC<{
 
   return (
     <Table
-      columns={columns}
+      columns={tableColumns}
       rows={tasks}
       hovered={hovered}
       onHoverChange={onHoverChange}

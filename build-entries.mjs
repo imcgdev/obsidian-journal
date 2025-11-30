@@ -11,8 +11,8 @@ const __dirname = dirname(__filename);
 const entryPoints = [
   'lib/task-manager/TaskManager.tsx',
   'lib/task-manager/TaskManagerMini.tsx',
+  'lib/task-manager/ProcessingTaskManager.tsx',
   'lib/daily-habits/DailyHabits.tsx',
-  
 ];
 
 // Custom plugin to wrap exports
