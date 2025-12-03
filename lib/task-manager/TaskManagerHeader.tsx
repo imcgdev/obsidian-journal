@@ -91,16 +91,12 @@ export const TaskManagerHeader = (props: {
     <div
       style={{
         display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
         gap: '.5rem',
         position: 'sticky',
-        left: 0,
-        right: 0,
+        top: 0,
         background: 'var(--background-secondary)',
         zIndex: 10,
         padding: '.5rem',
-        borderBottom: '1px solid var(--border-color)',
       }}
     >
       <div style={{ position: 'relative', flexGrow: 1 }}>
