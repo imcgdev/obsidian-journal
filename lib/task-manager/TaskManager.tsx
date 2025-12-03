@@ -7,8 +7,11 @@ import {
   RERANK_COLUMN,
   COMPLETED_COLUMN,
   TEXT_COLUMN,
+  DELETE_COLUMN,
   getRankChangeDetails,
   getCheckTransform,
+  getDeleteTransform,
+  getUndeleteTransform,
   updateTask,
 } from './TasksTable.columns';
 import type { ColumnsGenerator } from './TasksTable';
@@ -41,7 +44,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
     Map<string, Array<(content: string) => string>>
   >(new Map());
   const [taskOverrides, setTaskOverrides] = dc.useState<
-    Map<string, { rank?: number; $completed?: boolean }>
+    Map<string, { rank?: number; $completed?: boolean; $tags?: string[] }>
   >(new Map());
 
   const pendingChangesRef = dc.useRef(pendingChanges);
@@ -127,6 +130,46 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
     }
   };
 
+  const handleDelete = (task: TaskItem) => {
+    const isDeleted = task.$tags.includes('#deleted');
+    if (editEnabled) {
+      const transform = isDeleted
+        ? getUndeleteTransform(task)
+        : getDeleteTransform(task);
+
+      const id = `${task.$file}:${task.$position.start}`;
+      setTaskOverrides((prev) => {
+        const next = new Map(prev);
+        const current = next.get(id) || {};
+        const currentTags = task.$tags || [];
+        const newTags = isDeleted
+          ? currentTags.filter((t) => t !== '#deleted')
+          : [...currentTags, '#deleted'];
+
+        // If undeleting, we don't force completed state, but we might want to revert it.
+        // Since we don't track original state, we'll just remove the override if undeleting,
+        // or set it to false if we want to force uncheck.
+        // Given getUndeleteTransform sets it to [ ], we should probably reflect that in UI.
+        const newCompleted = isDeleted ? false : true;
+
+        next.set(id, { ...current, $completed: newCompleted, $tags: newTags });
+        return next;
+      });
+
+      setPendingChanges((prev) => {
+        const next = new Map(prev);
+        const fileChanges = next.get(task.$file) || [];
+        next.set(task.$file, [...fileChanges, transform]);
+        return next;
+      });
+    } else {
+      const transform = isDeleted
+        ? getUndeleteTransform(task)
+        : getDeleteTransform(task);
+      updateTask(task, transform);
+    }
+  };
+
   const commitChanges = async () => {
     await applyPendingChanges(pendingChanges);
     setPendingChanges(new Map());
@@ -134,13 +177,19 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
     setEditEnabled(false);
   };
 
-  const columns: ColumnsGenerator = ({ setHovered }) => [
-    RANK_COLUMN,
-    editEnabled
-      ? RERANK_COLUMN(handleRankChange)
-      : COMPLETED_COLUMN(handleCheck),
-    TEXT_COLUMN({ setHovered }),
-  ];
+  const columns: ColumnsGenerator = ({ setHovered }) => {
+    const cols = [
+      RANK_COLUMN,
+      editEnabled
+        ? RERANK_COLUMN(handleRankChange)
+        : COMPLETED_COLUMN(handleCheck),
+      TEXT_COLUMN({ setHovered }),
+    ];
+    if (editEnabled) {
+      cols.push(DELETE_COLUMN(handleDelete));
+    }
+    return cols;
+  };
 
   return (
     <TaskManagerDisplay

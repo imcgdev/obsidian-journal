@@ -23,7 +23,9 @@ export const COMPLETED_COLUMN = (
   id: 'completed',
   title: '✅',
   width: '3rem',
-  value: (task: TaskItem) => <Checkbox task={task} onCheck={onCheck} />,
+  value: (task: TaskItem) => (
+    <Checkbox task={task} onCheck={(t, c) => onCheck(t as TaskItem, c)} />
+  ),
   center: true,
 });
 
@@ -107,6 +109,28 @@ export const RERANK_COLUMN = (
   center: true,
 });
 
+export const DELETE_COLUMN = (onDelete: (task: TaskItem) => void) => ({
+  id: 'delete',
+  title: '',
+  width: '3rem',
+  value: (t: TaskItem) => {
+    const isDeleted = t.$tags.includes('#deleted');
+    return (
+      <button
+        style={{ cursor: 'pointer', opacity: isDeleted ? 0.5 : 1 }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDelete(t);
+        }}
+        title={isDeleted ? 'Restore' : 'Delete'}
+      >
+        {isDeleted ? '♻️' : '🗑️'}
+      </button>
+    );
+  },
+  center: true,
+});
+
 export const updateTask = async (
   task: DatacoreTaskItem,
   transform: (text: string) => string,
@@ -127,5 +151,21 @@ export const getCheckTransform =
     return content.replace(
       new RegExp(`^- \\[[ xX]\\] ${task.$text}`, 'm'),
       `- ${checkbox} ${task.$text}`,
+    );
+  };
+
+export const getDeleteTransform =
+  (task: DatacoreTaskItem) => (content: string) => {
+    return content.replace(
+      new RegExp(`^- \\[[ xX]\\] ${task.$text}`, 'm'),
+      `- [x] ${task.$text} #deleted`,
+    );
+  };
+
+export const getUndeleteTransform =
+  (task: DatacoreTaskItem) => (content: string) => {
+    return content.replace(
+      new RegExp(`^- \\[[ xX]\\] ${task.$text} #deleted`, 'm'),
+      `- [ ] ${task.$text}`,
     );
   };
