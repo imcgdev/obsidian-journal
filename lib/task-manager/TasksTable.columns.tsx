@@ -1,9 +1,46 @@
+import React from 'react';
 import type { MarkdownTaskItem as DatacoreTaskItem } from '@blacksmithgu/datacore';
 import type { TFile } from 'obsidian';
 import { RANK_SYMBOLS, rankToSymbol, type TaskItem } from '../common/rankable';
 import { type ColumnProps } from '../common/Table';
 import { Checkbox } from '../common/Checkbox';
 import { Tag } from './Tag';
+
+const TableButton = ({
+  onClick,
+  children,
+  title,
+  style,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+  title?: string;
+  style?: React.CSSProperties;
+}) => (
+  <button
+    style={{ cursor: 'pointer', ...style }}
+    onClick={(e) => {
+      e.stopPropagation();
+      onClick();
+    }}
+    title={title}
+  >
+    {children}
+  </button>
+);
+
+const replaceTaskContent = (
+  content: string,
+  taskText: string | undefined,
+  replacement: string,
+  matchDeleted: boolean = false,
+) => {
+  if (!taskText) return content;
+  const pattern = matchDeleted
+    ? `^- \\[[ xX]\\] ${taskText} #deleted`
+    : `^- \\[[ xX]\\] ${taskText}`;
+  return content.replace(new RegExp(pattern, 'm'), replacement);
+};
 
 export const RANK_COLUMN: ColumnProps<TaskItem> = {
   id: 'rank',
@@ -86,24 +123,8 @@ export const RERANK_COLUMN = (
   width: '10rem',
   value: (t: TaskItem) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-      <button
-        style={{ cursor: 'pointer' }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onRankChange(t, 'up');
-        }}
-      >
-        🔼
-      </button>
-      <button
-        style={{ cursor: 'pointer' }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onRankChange(t, 'down');
-        }}
-      >
-        🔽
-      </button>
+      <TableButton onClick={() => onRankChange(t, 'up')}>🔼</TableButton>
+      <TableButton onClick={() => onRankChange(t, 'down')}>🔽</TableButton>
     </div>
   ),
   center: true,
@@ -116,16 +137,13 @@ export const DELETE_COLUMN = (onDelete: (task: TaskItem) => void) => ({
   value: (t: TaskItem) => {
     const isDeleted = t.$tags.includes('#deleted');
     return (
-      <button
-        style={{ cursor: 'pointer', opacity: isDeleted ? 0.5 : 1 }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete(t);
-        }}
+      <TableButton
+        onClick={() => onDelete(t)}
         title={isDeleted ? 'Restore' : 'Delete'}
+        style={{ opacity: isDeleted ? 0.5 : 1 }}
       >
         {isDeleted ? '♻️' : '🗑️'}
-      </button>
+      </TableButton>
     );
   },
   center: true,
@@ -148,24 +166,23 @@ export const updateTask = async (
 export const getCheckTransform =
   (task: DatacoreTaskItem, completed: boolean) => (content: string) => {
     const checkbox = completed ? '[x]' : '[ ]';
-    return content.replace(
-      new RegExp(`^- \\[[ xX]\\] ${task.$text}`, 'm'),
+    return replaceTaskContent(
+      content,
+      task.$text,
       `- ${checkbox} ${task.$text}`,
     );
   };
 
 export const getDeleteTransform =
   (task: DatacoreTaskItem) => (content: string) => {
-    return content.replace(
-      new RegExp(`^- \\[[ xX]\\] ${task.$text}`, 'm'),
+    return replaceTaskContent(
+      content,
+      task.$text,
       `- [x] ${task.$text} #deleted`,
     );
   };
 
 export const getUndeleteTransform =
   (task: DatacoreTaskItem) => (content: string) => {
-    return content.replace(
-      new RegExp(`^- \\[[ xX]\\] ${task.$text} #deleted`, 'm'),
-      `- [ ] ${task.$text}`,
-    );
+    return replaceTaskContent(content, task.$text, `- [ ] ${task.$text}`, true);
   };
