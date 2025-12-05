@@ -29,6 +29,41 @@ const TableButton = ({
   </button>
 );
 
+const TaskInput = ({
+  value,
+  onInput,
+  onCommit,
+}: {
+  value: string;
+  onInput: (val: string) => void;
+  onCommit: (val: string, key?: string) => void;
+}) => {
+  const ref = dc.useRef<HTMLInputElement>(null);
+
+  dc.useEffect(() => {
+    if (ref.current) {
+      ref.current.focus();
+    }
+  }, []);
+
+  return (
+    <input
+      ref={ref}
+      value={value}
+      onInput={(e) => onInput(e.currentTarget.value)}
+      onBlur={(e) => onCommit(e.currentTarget.value, 'Blur')}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          onCommit(e.currentTarget.value, 'Enter');
+        } else if (e.key === 'Escape') {
+          onCommit(e.currentTarget.value, 'Escape');
+        }
+      }}
+      style={{ width: '100%' }}
+    />
+  );
+};
+
 const replaceTaskContent = (
   content: string,
   taskText: string | undefined,
@@ -68,19 +103,38 @@ export const COMPLETED_COLUMN = (
 
 export const TEXT_COLUMN: (props: {
   setHovered: (tag: string | null) => void;
-}) => ColumnProps<TaskItem> = ({ setHovered }) => ({
+  onEdit?: (
+    task: TaskItem,
+    newText: string,
+    commit: boolean,
+    shouldCreateNext?: boolean,
+  ) => void;
+}) => ColumnProps<TaskItem> = ({ setHovered, onEdit }) => ({
   id: 'text',
   title: 'Task',
   width: '35rem',
-  value: (t: TaskItem) => (
-    <>
-      <dc.Markdown content={t.cleanText} />
-      {'        '}
-      {t.$tags.map((tag) => (
-        <Tag key={tag} tag={tag} setHovered={setHovered} />
-      ))}
-    </>
-  ),
+  value: (t: TaskItem) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const task = t as any;
+    if (task.isEditing && onEdit) {
+      return (
+        <TaskInput
+          value={task.text}
+          onInput={(val) => onEdit(t, val, false)}
+          onCommit={(val, key) => onEdit(t, val, true, key === 'Enter')}
+        />
+      );
+    }
+    return (
+      <>
+        <dc.Markdown content={t.cleanText} />
+        {'        '}
+        {t.$tags.map((tag) => (
+          <Tag key={tag} tag={tag} setHovered={setHovered} />
+        ))}
+      </>
+    );
+  },
 });
 
 export const getRankChangeDetails = (

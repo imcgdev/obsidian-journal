@@ -14,6 +14,7 @@ export const TaskManagerHeader = (props: {
   };
   tasks: TaskItem[];
   tasksPageLink?: boolean;
+  onAdd?: () => void;
 }) => {
   const [suggestions, setSuggestions] = dc.useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = dc.useState(false);
@@ -149,6 +150,20 @@ export const TaskManagerHeader = (props: {
           </div>
         )}
       </div>
+
+      {props.onAdd && (
+        <button
+          onClick={props.onAdd}
+          style={{
+            cursor: 'pointer',
+            padding: '1rem',
+            borderRadius: '.2rem',
+            fontWeight: 'bold',
+          }}
+        >
+          +
+        </button>
+      )}
 
       <button
         onClick={() => {

@@ -21,6 +21,13 @@ type TaskManagerProps = {
   tasks?: TaskItem[];
 };
 
+type EphemeralTask = TaskItem & {
+  isEphemeral?: boolean;
+  isEditing?: boolean;
+  tempId?: string;
+  text: string;
+};
+
 const applyPendingChanges = async (
   changes: Map<string, Array<(content: string) => string>>,
 ) => {
@@ -37,9 +44,36 @@ const applyPendingChanges = async (
   }
 };
 
+const createEphemeralTask = (): EphemeralTask => {
+  return {
+    $file: 'new-task',
+    $position: { start: 0, end: 0, line: 0 },
+    text: '',
+    cleanText: '',
+    $tags: [],
+    status: ' ',
+    completed: false,
+    isEphemeral: true,
+    isEditing: true,
+    tempId: Math.random().toString(36).substring(7),
+    ctime: new Date(),
+    mtime: new Date(),
+    path: 'new-task',
+    link: {
+      path: 'new-task',
+      display: 'new-task',
+      subpath: '',
+      type: 'file',
+      embed: false,
+    },
+    $id: Math.random().toString(36).substring(7),
+  } as unknown as EphemeralTask;
+};
+
 const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
   const [searchValue, setSearchValue] = dc.useState('');
   const [editEnabled, setEditEnabled] = dc.useState(false);
+  const [newTasks, setNewTasks] = dc.useState<EphemeralTask[]>([]);
   const [pendingChanges, setPendingChanges] = dc.useState<
     Map<string, Array<(content: string) => string>>
   >(new Map());
@@ -61,9 +95,10 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
 
   const hookTasks = useTasks(searchValue);
   const sourceTasks = (propTasks ?? hookTasks).slice(0, limit);
+  const allSourceTasks = [...newTasks, ...sourceTasks];
 
   const tasks = dc.useMemo(() => {
-    return sourceTasks
+    return allSourceTasks
       .map((t): TaskItem => {
         const id = `${t.$file}:${t.$position.start}`;
         const override = taskOverrides.get(id);
@@ -81,6 +116,48 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
         return 0;
       });
   }, [sourceTasks, taskOverrides]);
+
+  const handleAddTask = () => {
+    const newTask = createEphemeralTask();
+
+    setNewTasks((prev) => [newTask, ...prev]);
+    setEditEnabled(true);
+  };
+
+  const handleEditTask = (
+    task: TaskItem,
+    newText: string,
+    commit: boolean,
+    shouldCreateNext: boolean = false,
+  ) => {
+    if (commit && !newText.trim()) {
+      setNewTasks((prev) =>
+        prev.filter((t) => t.tempId !== (task as EphemeralTask).tempId),
+      );
+      return;
+    }
+
+    setNewTasks((prev) => {
+      const updated = prev.map((t) => {
+        if ((t as EphemeralTask).tempId === (task as EphemeralTask).tempId) {
+          return {
+            ...t,
+            text: newText,
+            cleanText: newText,
+            isEditing: !commit,
+          };
+        }
+        return t;
+      });
+
+      if (commit && shouldCreateNext && (task as EphemeralTask).isEphemeral) {
+        const newTask = createEphemeralTask();
+        return [newTask, ...updated];
+      }
+
+      return updated;
+    });
+  };
 
   const handleRankChange = (task: TaskItem, direction: 'up' | 'down') => {
     if (editEnabled) {
@@ -131,6 +208,13 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
   };
 
   const handleDelete = (task: TaskItem) => {
+    if ((task as EphemeralTask).isEphemeral) {
+      setNewTasks((prev) =>
+        prev.filter((t) => t.tempId !== (task as EphemeralTask).tempId),
+      );
+      return;
+    }
+
     const isDeleted = task.$tags.includes('#deleted');
     if (editEnabled) {
       const transform = isDeleted
@@ -172,8 +256,43 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
 
   const commitChanges = async () => {
     await applyPendingChanges(pendingChanges);
+
+    if (newTasks.length > 0) {
+      const date = new Date();
+      const dateStr = `${date.getFullYear()}-${String(
+        date.getMonth() + 1,
+      ).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const dailyNotePath = `Periodic notes/${dateStr}.md`;
+
+      let file = app.vault.getAbstractFileByPath(dailyNotePath);
+      if (!file) {
+        file = await app.vault.create(dailyNotePath, '');
+      }
+
+      if (file) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const content = await app.vault.read(file as any);
+        const tasksText = newTasks.map((t) => `- [ ] ${t.text}`).join('\n');
+        const notesHeaderRegex = /^## Notes(\n+)?/m;
+        let newContent;
+
+        if (notesHeaderRegex.test(content)) {
+          newContent = content.replace(
+            notesHeaderRegex,
+            '## Notes\n\n' + tasksText + '\n',
+          );
+        } else {
+          newContent = content + '\n\n## Notes\n\n' + tasksText;
+        }
+
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await app.vault.modify(file as any, newContent);
+      }
+    }
+
     setPendingChanges(new Map());
     setTaskOverrides(new Map());
+    setNewTasks([]);
     setEditEnabled(false);
   };
 
@@ -183,7 +302,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
       editEnabled
         ? RERANK_COLUMN(handleRankChange)
         : COMPLETED_COLUMN(handleCheck),
-      TEXT_COLUMN({ setHovered }),
+      TEXT_COLUMN({ setHovered, onEdit: handleEditTask }),
     ];
     if (editEnabled) {
       cols.push(DELETE_COLUMN(handleDelete));
@@ -204,6 +323,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
           search={{ value: searchValue, setValue: setSearchValue }}
           tasks={tasks}
           tasksPageLink={limit !== undefined}
+          onAdd={handleAddTask}
         />
       }
       columns={columns}
