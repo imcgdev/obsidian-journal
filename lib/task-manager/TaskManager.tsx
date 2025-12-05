@@ -145,7 +145,7 @@ const TaskManager = ({ limit, tasks: propTasks }: TaskManagerProps) => {
             text: newText,
             cleanText: newText,
             isEditing: !commit,
-          };
+          } as EphemeralTask;
         }
         return t;
       });
