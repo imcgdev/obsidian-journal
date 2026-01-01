@@ -1,0 +1,13 @@
+{
+  "name": "utility",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "lint": "npx xo",
+    "fix": "npx xo --fix"
+  },
+  "author": "",
+  "license": "ISC",
+  "preferGlobal": true,
+  "description": ""
+}

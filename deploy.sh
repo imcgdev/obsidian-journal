@@ -1,1 +1,1 @@
-cp -R dist/*.md /Users/ianmcgregor/Library/Mobile\ Documents/iCloud\~md\~obsidian/Documents/obsidian-gtd-main/Utility/Scripts/Datacore/
+cp -R dist/Utility/* /Users/ianmcgregor/Library/Mobile\ Documents/iCloud\~md\~obsidian/Documents/obsidian-gtd-main/Utility/

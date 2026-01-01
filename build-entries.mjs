@@ -2,6 +2,7 @@
 import { build } from 'vite';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { cpSync, existsSync, mkdirSync } from 'fs';
 import preact from '@preact/preset-vite';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -31,6 +32,23 @@ const customOutputPlugin = {
 
 // Build each entry point individually
 async function buildAll() {
+  console.log('📁 Copying utility folder to dist...\n');
+
+  // Copy the utility folder to dist first
+  const utilitySource = resolve(__dirname, 'utility');
+  const utilityDest = resolve(__dirname, 'dist');
+
+  try {
+    if (!existsSync(utilityDest)) {
+      mkdirSync(utilityDest, { recursive: true });
+    }
+    cpSync(utilitySource, utilityDest, { recursive: true });
+    console.log('✅ Utility folder copied to dist\n');
+  } catch (error) {
+    console.error('❌ Failed to copy utility folder:', error);
+    process.exit(1);
+  }
+
   console.log(`Building ${entryPoints.length} entry point(s)...\n`);
 
   for (const entry of entryPoints) {

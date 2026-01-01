@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import { readFile, writeFile, readdir } from 'fs/promises';
+import { readFile, writeFile, readdir, mkdir } from 'fs/promises';
 import { join, extname, basename } from 'path';
 
-async function transformFile(filePath) {
+async function transformFile(filePath, outputDir) {
   console.log(`Processing file: ${filePath}`);
 
   // Read the compiled JSX file
@@ -110,8 +110,11 @@ async function transformFile(filePath) {
 ${code}
 \`\`\``;
 
-  // Write the markdown file
-  const outputPath = filePath.replace(/\.js$/, '.md');
+  // Ensure the output directory exists
+  await mkdir(outputDir, { recursive: true });
+
+  // Write the markdown file to the Scripts/Datacore directory
+  const outputPath = join(outputDir, `${fileName}.md`);
   await writeFile(outputPath, markdownContent, 'utf-8');
 
   console.log(`Transformed ${filePath} -> ${outputPath}`);
@@ -121,12 +124,13 @@ ${code}
 
 async function main() {
   const distDir = './dist';
+  const datacoreScriptsDir = join(distDir, 'Utility/Scripts/Datacore');
 
   try {
     // Read all files in the dist directory
     const files = await readdir(distDir);
 
-    // Filter for JS files
+    // Filter for JS files (not in subdirectories)
     const jsFiles = files.filter((file) => file.endsWith('.js'));
 
     if (jsFiles.length === 0) {
@@ -138,9 +142,9 @@ async function main() {
     jsFiles.forEach((file) => console.log(`  - ${file}`));
     console.log('');
 
-    // Transform each file
+    // Transform each file and place it in the Scripts/Datacore directory
     for (const file of jsFiles) {
-      await transformFile(join(distDir, file));
+      await transformFile(join(distDir, file), datacoreScriptsDir);
     }
 
     console.log('✅ Transformation complete!');
